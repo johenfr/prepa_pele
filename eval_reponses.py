@@ -4,7 +4,23 @@
 @File    :   eval_reponses.py
 @Time    :   2024/03/09 09:26:01
 @Version :   1.0
-@Desc    :   recuperation des réponses "google form" et excel
+@Desc    :   
+    Ce script traite les réponses à un formulaire Google Forms pour 
+    le pèlerinage à Chartres.
+    Le code génère deux fichiers Excel (resultats.xlsx et repas_nom.xlsx) 
+    contenant les listes d'inscrits, les demandes de transport, les repas, 
+    les services bénévoles (porteurs de croix, sécurité, logistique), 
+    et les célébrations de messes.
+    Étapes suivies:         
+    1 : Lecture de la configuration des formulaires
+    2 : Récupération des données (avec cache de 24h)
+    3 : Analyse des questions (choix multiples, titres)
+    4 : Transformation des choix multiples
+    5 : Formatage des réponses en liste structurée
+    6 : Initialisation des structures de données (inscrits, repas, services, messes)
+    7 : Traitement des réponses individuelles selon le type de question
+    8 : Traitement des repas pour les transports
+    9 : Génération des fichiers Excel finaux
 """
 import copy  # Pour créer des copies profondes de dictionnaires
 import os  # Pour les opérations sur le système de fichiers
