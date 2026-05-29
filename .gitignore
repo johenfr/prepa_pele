@@ -378,3 +378,5 @@ questions.json
 *.xlsx*
 
 forms_id.json
+.*project
+.settings/*
