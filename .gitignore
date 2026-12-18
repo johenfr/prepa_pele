@@ -380,3 +380,4 @@ questions.json
 forms_id.json
 .*project
 .settings/*
+*_ses_*.md
