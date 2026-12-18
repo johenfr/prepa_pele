@@ -12,11 +12,11 @@
     contenant les listes d'inscrits, les demandes de transport, les repas,
     les services bénévoles (porteurs de croix, sécurité, logistique),
     et les célébrations de messes.
-    Étapes suivies:
+    Étapes suivies :
     1 : Lecture de la configuration des formulaires
     2 : Récupération des données (avec cache de 24h)
     3 : Analyse des questions (choix multiples, titres)
-    4 : Transformation des choix multiples
+    4 : Transformation des multiples choix
     5 : Formatage des réponses en liste structurée
     6 : Initialisation des structures de données (inscrits, repas, services, messes)
     7 : Traitement des réponses individuelles selon le type de question
@@ -43,7 +43,7 @@ from openpyxl.styles import PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.properties import PageSetupProperties
 
-from .eval_ini import *
+from eval_ini import *
 
 
 def print_form(_form_id):
@@ -69,10 +69,10 @@ def retrieve_from_google_forms(_form_id):
         Tuple (questions, réponses) contenant les données du formulaire
     """
     # Scopes nécessaires pour lire le formulaire et ses réponses
-    SCOPES = "https://www.googleapis.com/auth/forms.body.readonly https://www.googleapis.com/auth/forms.responses.readonly"
+    scopes = "https://www.googleapis.com/auth/forms.body.readonly https://www.googleapis.com/auth/forms.responses.readonly"
     credentials = None
 
-    # Vérification du cache d'credentials (fichier pickle)
+    # Vérification du cache des credentials (fichier pickle)
     if os.path.exists('credentials.dat'):
         with open('credentials.dat', 'rb') as credentials_dat:
             credentials = pickle.load(credentials_dat)
@@ -83,7 +83,7 @@ def retrieve_from_google_forms(_form_id):
     # Si pas de cache valide, authentification OAuth2 via client_secret.json
     if not os.path.exists('credentials.dat'):
         flow = InstalledAppFlow.from_client_secrets_file(
-            'client_secret.json', SCOPES)
+            'client_secret.json', scopes)
         credentials = flow.run_local_server()
         # Sauvegarde des credentials pour réutilisation
         with open('credentials.dat', 'wb') as credentials_dat:
@@ -93,14 +93,14 @@ def retrieve_from_google_forms(_form_id):
     service = build('forms', 'v1', credentials=credentials)
 
     # Récupération des questions du formulaire
-    _questions = service.forms().get(formId=_form_id).execute()
+    _l_questions = service.forms().get(formId=_form_id).execute()
     # Récupération des réponses soumises
-    _reponses = service.forms().responses().list(formId=_form_id).execute()
+    _l_reponses = service.forms().responses().list(formId=_form_id).execute()
 
     # Retourne les questions et les réponses (ou liste vide si pas de réponses)
-    if 'responses' in _reponses:
-        return _questions['items'], _reponses['responses']
-    return _questions['items'], []
+    if 'responses' in _l_reponses:
+        return _l_questions['items'], _l_reponses['responses']
+    return _l_questions['items'], []
 
 
 def iter_dict(dico, item2find):
@@ -110,7 +110,7 @@ def iter_dict(dico, item2find):
 
     Args:
         dico: Le dictionnaire ou conteneur à explorer
-        item2find: Le nom de la clé à rechercher
+        item2find: Le nom_feuille de la clé à rechercher
     """
     if isinstance(dico, (tuple, list, set, frozenset)):
         # Parcourt les éléments d'une liste/tuple/set
@@ -118,43 +118,43 @@ def iter_dict(dico, item2find):
             iter_dict(_dico, item2find)
     else:
         # Parcourt les clés du dictionnaire
-        for clef, valeur in dico.items():
-            if clef == item2find:
+        for my_clef, my_valeur in dico.items():
+            if my_clef == item2find:
                 # Trouvé ! On affiche la valeur
-                print(valeur)
+                print(my_valeur)
                 pprint.pp(dico)
-            elif isinstance(valeur, (tuple, list, set, frozenset, dict)):
+            elif isinstance(my_valeur, (tuple, list, set, frozenset, dict)):
                 # Continue la recherche récursive
-                iter_dict(valeur, item2find)
-            elif 'title' in clef.lower():
+                iter_dict(my_valeur, item2find)
+            elif 'title' in my_clef.lower():
                 # Affiche aussi les titres trouvés
-                print(valeur)
+                print(my_valeur)
 
 
-def vers_xlsx(dico, nom, xlsx, _freeze=None):
+def vers_xlsx(dico, nom_feuille, xlsx, _freeze=None):
     """
     Convertit un dictionnaire en feuille Excel avec mise en forme.
 
     Gère différents types de données:
-    - Dictionnaires imbriqués (clé -> dictionnaire)
-    - Listes (clé -> liste de valeurs)
-    - Valeurs simples (clé -> valeur)
+    * Dictionnaires imbriqués (clé → dictionnaire)
+    * Listes (clé → liste de valeurs)
+    * Valeurs simples (clé → valeur)
 
     Args:
         dico: Le dictionnaire à convertir en Excel
-        nom: Nom de la feuille à créer
+        nom_feuille: Nom de la feuille à créer
         xlsx: Classeur Excel (Workbook)
-        _freeze: Position des panes figées (ex: 'B2' pour figer ligne 1 et colonne A)
+        _freeze: Position des pages figées (ex: 'B2' pour figer ligne 1 et colonne A)
     """
-    xlsx.create_sheet(nom)
-    page = xlsx[nom]
+    xlsx.create_sheet(nom_feuille)
+    page = xlsx[nom_feuille]
     indice1 = 1
     indice2 = 1
 
     # Parcourt les données du dictionnaire
     for clef1, valeur1 in dico.items():
         if isinstance(valeur1, dict):
-            # Cas 1: Sous-dictionnaire (clé -> dict de clés-valeurs)
+            # Cas 1: Sous-dictionnaire (clé → dict de clefs+valeurs)
             # En-tête en ligne 1
             cellule = page.cell(row=1, column=indice1)
             cellule.value = clef1
@@ -163,25 +163,25 @@ def vers_xlsx(dico, nom, xlsx, _freeze=None):
             for clef2, valeur2 in valeur1.items():
                 cellule = page.cell(row=2, column=indice2)
                 cellule.value = clef2
-                debut = 3
+                premiere_ligne = 3
                 for valeur3 in valeur2:
-                    cellule = page.cell(row=debut, column=indice2)
+                    cellule = page.cell(row=premiere_ligne, column=indice2)
                     cellule.value = valeur3
-                    debut += 1
+                    premiere_ligne += 1
                 indice2 += 1
         elif isinstance(valeur1, list):
-            # Cas 2: Liste (clé -> liste de valeurs)
+            # Cas 2: Liste (clé → liste de valeurs)
             # En-tête en ligne 1, valeurs en colonnes suivantes
             cellule = page.cell(row=1, column=indice1)
             cellule.value = clef1
-            debut = 2
+            premiere_ligne = 2
             for valeur2 in valeur1:
-                cellule = page.cell(row=debut, column=indice1)
+                cellule = page.cell(row=premiere_ligne, column=indice1)
                 cellule.value = valeur2
-                debut += 1
+                premiere_ligne += 1
             indice1 += 1
         else:
-            # Cas 3: Valeur simple (clé -> valeur unique)
+            # Cas 3: Valeur simple (clé → valeur unique)
             page.append([clef1, valeur1])
 
     # Configuration de la mise en page (ajustement à la page)
@@ -213,7 +213,7 @@ def comparaison_xslx(fichier1, fichier2):
         fichier2: Fichier Excel de référence pour la comparaison
     """
     # Style de remplissage rouge pour les différences
-    redFill = PatternFill(start_color='FFFF0000',
+    red_fill = PatternFill(start_color='FFFF0000',
                    end_color='FFFF0000',
                    fill_type='solid')
 
@@ -238,7 +238,7 @@ def comparaison_xslx(fichier1, fichier2):
                 if valeurs not in lignes_a_comparer:
                     # Surligne toute la ligne en rouge
                     for cellule in ligne:
-                        cellule.fill = redFill
+                        cellule.fill = red_fill
 
         # Comparaison par colonnes
         if compare == 'colone':
@@ -247,12 +247,12 @@ def comparaison_xslx(fichier1, fichier2):
                 try:
                     # Si wk2 a plus de lignes que wk1, surligne la cellule d'en-tête
                     if len(wk2[page][get_column_letter(i)]) > len(wk1[page][get_column_letter(i)]):
-                        wk1[page][get_column_letter(i)][1].fill = redFill
+                        wk1[page][get_column_letter(i)][1].fill = red_fill
 
                     col_a_comparer = [cell.value for cell in wk2[page][get_column_letter(i)]]
                     for cellule in wk1[page][get_column_letter(i)]:
                         if cellule.value not in col_a_comparer:
-                            cellule.fill = redFill
+                            cellule.fill = red_fill
                 except ValueError:
                     if i == 0:
                         pass
@@ -267,7 +267,7 @@ def comparaison_xslx(fichier1, fichier2):
 
 if __name__ == '__main__':
     # Mode débogage (affiche les détails du formulaire et des données)
-    debug = False
+    debug = os.environ.get("PELE_DEBUG", False)
 
     # Liste qui contiendra toutes les questions des formulaires
     questions = []
@@ -286,9 +286,9 @@ if __name__ == '__main__':
     # ÉTAPE 2: Récupération des données depuis Google Forms
     # =============================================================================
     # Pour chaque formulaire configuré:
-    # - Vérifie si un cache local existe
-    # - Si oui et récent (< 24h), utilise le cache
-    # - Si non ou expiré, récupère les données depuis Google Forms
+    # * Vérifie si un cache local existe
+    # * Si oui et récent (< 24h), utilise le cache
+    # * Si non ou expiré, récupère les données depuis Google Forms
     if debug:
         for form_id, _dat in forms.items():
             print_form(form_id)
@@ -327,8 +327,8 @@ if __name__ == '__main__':
     # ÉTAPE 3: Mise en format du dictionnaire des questions
     # =============================================================================
     # Analyse des questions pour extraire:
-    # - choice_dico: les questions à choix multiples avec leurs options
-    # - question_dico: la correspondance ID de question -> titre
+    # * choice_dico: les questions à choix multiples avec leurs options
+    # * question_dico: la correspondance ID de question → titre
 
     if debug:
         pprint.pp(questions)
@@ -336,8 +336,8 @@ if __name__ == '__main__':
             fic.write(pprint.pformat(questions))
 
     # Dictionnaires de travail
-    question_dico = {}  # ID question -> titre
-    choice_dico = {}    # ID question -> {choix, valeurs possibles}
+    question_dico = {}  # ID question → titre
+    choice_dico = {}    # ID question → {choix, valeurs possibles}
 
     for item_dict in questions:
         # Traitement des questions simples (questionItem)
@@ -362,7 +362,7 @@ if __name__ == '__main__':
                 question_dico[item_dict['questionItem']['question']['questionId']] = []
             question_dico[item_dict['questionItem']['question']['questionId']].append(item_dict['title'])
 
-        # Traitement des groupes de questions (questionGroupItem - ex: grille)
+        # Traitement des groupes de questions (questionGroupItem — ex: grille)
         elif 'questionGroupItem' in item_dict:
             if item_dict['itemId'] not in choice_dico:
                 choice_dico[item_dict['itemId']] = {'choix': item_dict['title'], 'valeurs': []}
@@ -384,7 +384,7 @@ if __name__ == '__main__':
         pprint.pp(reponses)
 
     # =============================================================================
-    # ÉTAPE 4: Transformation des choix multiples
+    # ÉTAPE 4: Transformation des multiples choix
     # =============================================================================
     # Reforme les dictionnaires de choix pour un accès plus facile
     dico_choix = {}
@@ -431,13 +431,13 @@ if __name__ == '__main__':
     # Parcourt chaque réponse et remplit les structures de données
     dico_nom_contacts = {}
     for item_dict in liste_reponses:
-        # Ignore les personnes sans nom (inscription incomplète)
+        # Ignore les personnes sans nom_feuille (inscription incomplète)
         if 'Nom' not in item_dict and 'Name' not in item_dict:
             if debug:
                 print('{} ne participera pas au pèlerinage'.format(item_dict['courriel']))
             continue
 
-        # Construction du nom complet
+        # Construction du nom_feuille complet
         try:
             nom = '{} {} {}'.format(item_dict['Titre'][0], item_dict['Nom'][0].upper(), item_dict['Prénom'][0])
         except KeyError:
@@ -449,7 +449,7 @@ if __name__ == '__main__':
 
         # Informations prieuré/région/chapitre
         try:
-            liste_inscrits['Prieuré'].append(item_dict['Prieuré, couvent ou paroisse (nom et localité)'][0])
+            liste_inscrits['Prieuré'].append(item_dict['Prieuré, couvent ou paroisse (nom_feuille et localité)'][0])
         except KeyError:
             liste_inscrits['Prieuré'].append('')
         try:
@@ -556,9 +556,9 @@ if __name__ == '__main__':
             # -----------------------------------------------------------------------------
             elif 'Merci de me prévoir un repas au bivouac ou sur la colonne adultes' in _clef:
                 _mes_choix=[]
-                for _clef in dico_choix:
-                    if 'Merci de me prévoir un repas au bivouac ou sur la colonne adultes' in _clef:
-                        _mes_choix = dico_choix[_clef]
+                for _i_clef in dico_choix:
+                    if 'Merci de me prévoir un repas au bivouac ou sur la colonne adultes' in _i_clef:
+                        _mes_choix = dico_choix[_i_clef]
                         break
                 if len(_item) == 0:
                     _item.append('du petit déjeuner du samedi jusqu\'au déjeuner du lundi')
@@ -585,9 +585,9 @@ if __name__ == '__main__':
             # -----------------------------------------------------------------------------
             elif 'Si je me trouve à midi sur la colonne enfants je m\'inscris pour être prévu au repas enfant' in _clef:
                 _mes_choix=[]
-                for _clef in dico_choix:
-                    if 'Si je me trouve à midi sur la colonne enfants je m\'inscris pour être prévu au repas enfant' in _clef:
-                        _mes_choix = dico_choix[_clef]
+                for _i_clef in dico_choix:
+                    if 'Si je me trouve à midi sur la colonne enfants je m\'inscris pour être prévu au repas enfant' in _i_clef:
+                        _mes_choix = dico_choix[_i_clef]
                         break
                 for _jour in _item:
                     for list_j in _mes_choix:
